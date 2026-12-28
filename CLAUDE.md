@@ -5,6 +5,7 @@ REST API for a personal list of books, movies, series and games. A learning proj
 ## Docs
 
 - `PRD.md`: product and business rules. Read it before changing behaviour, an endpoint, a validation schema or the data model, and before proposing a feature.
+- `ROADMAP.md`: planned tasks in priority order. Read it when picking the next task or before proposing a feature.
 
 ## Public API
 

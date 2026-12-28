@@ -12,6 +12,14 @@ It is a learning project. All data is fictional.
 - Media items: create, list, read, change, delete.
 - List: filter by status, paginate.
 
+## Planned
+
+Wanted but not built yet; the order is in `ROADMAP.md`. Details of behaviour are decided when a task is taken.
+
+- API documentation: an OpenAPI description in `docs/openapi.yaml` and a Swagger UI page. Once it exists, a change to an endpoint updates the description together with the code.
+- List: sort by rating.
+- List: filter by type.
+
 ## Business rules
 
 ### Accounts and sessions
@@ -57,7 +65,7 @@ It is a learning project. All data is fictional.
 
 Asked, not decided yet:
 
-- Does the list need more filtering (for example by type), search by title or other sort orders?
+- Does the list need filtering beyond status and type, search by title, or sort orders beyond newest first and rating?
 - Are password change, account deletion or a login attempt limit needed?
 
 Not asked yet. The current behaviour is what the code does, not a confirmed rule:
