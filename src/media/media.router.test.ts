@@ -167,6 +167,97 @@ describe("GET /media", () => {
     expect(res.body).toHaveProperty("errors.page");
   });
 
+  describe("filtered by type", () => {
+    // Created in this order, so the last one is the newest.
+    const items = [
+      { title: "Book four", type: "book", status: "completed", rating: 4 },
+      { title: "Book five", type: "book", status: "completed", rating: 5 },
+      { title: "Book planned", type: "book", status: "planned" },
+      { title: "Movie", type: "movie", status: "completed", rating: 3 },
+      { title: "Series", type: "series", status: "in_progress" },
+    ];
+    const books = ["Book planned", "Book five", "Book four"];
+
+    beforeEach(async () => {
+      for (const item of items) {
+        await agent.post("/media").send(item);
+      }
+    });
+
+    async function titles(query: string): Promise<string[]> {
+      const res = await agent.get(`/media?${query}`);
+      expect(res.status).toBe(200);
+      const body = res.body as { items: { title: string }[] };
+      return body.items.map((item) => item.title);
+    }
+
+    it.each([
+      ["book", books],
+      ["movie", ["Movie"]],
+      ["series", ["Series"]],
+      ["game", []],
+      ["Movie", ["Movie"]],
+      ["MOVIE", ["Movie"]],
+    ])(
+      "returns only the matching items for type=%s",
+      async (type, expected) => {
+        expect(await titles(`type=${type}`)).toEqual(expected);
+      },
+    );
+
+    it("returns every type without type", async () => {
+      expect(await titles("")).toEqual(
+        items.map((item) => item.title).reverse(),
+      );
+    });
+
+    it("combines with status", async () => {
+      expect(await titles("type=book&status=completed")).toEqual([
+        "Book five",
+        "Book four",
+      ]);
+    });
+
+    it.each([
+      ["asc", ["Book four", "Book five", "Book planned"]],
+      ["desc", ["Book five", "Book four", "Book planned"]],
+    ])("combines with sort=rating&order=%s", async (order, expected) => {
+      expect(await titles(`type=book&sort=rating&order=${order}`)).toEqual(
+        expected,
+      );
+    });
+
+    it("counts only the matching items in the pages", async () => {
+      const res = await agent.get("/media?type=book&page=2&perPage=2");
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Book four" }],
+        totalItems: 3,
+        totalPages: 2,
+      });
+    });
+
+    it("ignores a misspelled parameter name", async () => {
+      expect(await titles("tipe=movie")).toHaveLength(items.length);
+    });
+
+    it.each([
+      "type=music",
+      "type=",
+      "type=book,movie",
+      "type=book&type=movie",
+      "type=book&type=book",
+      "type=%20movie",
+      // The Kelvin sign, which Unicode lowercasing turns into "k".
+      "type=boo%E2%84%AA",
+    ])("rejects ?%s", async (query) => {
+      const res = await agent.get(`/media?${query}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.type");
+    });
+  });
+
   describe("sorted by rating", () => {
     // Created in this order, so the last one is the newest.
     const items = [

@@ -165,6 +165,13 @@ paths:
         - Items with the same rating, and items without one, come newest first.
           If they were created at the same time, the one added later comes first.
         - A parameter with an empty or repeated value is an error.
+
+        Filtering by type:
+
+        - `type` takes one value. Its letter case does not matter.
+        - It combines with `status` and the sort, and the pages and totals count
+          only the matching items.
+        - An unknown, empty or repeated value is an error.
       security:
         - session: []
       parameters:
@@ -173,6 +180,14 @@ paths:
           description: Return only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: type
+          in: query
+          description: |
+            Return only items of this type: `book`, `movie`, `series` or `game`,
+            in any letter case.
+          schema:
+            type: string
+            pattern: "^([Bb][Oo][Oo][Kk]|[Mm][Oo][Vv][Ii][Ee]|[Ss][Ee][Rr][Ii][Ee][Ss]|[Gg][Aa][Mm][Ee])$"
         - name: sort
           in: query
           description: Sort the items by rating.

@@ -30,6 +30,15 @@ export const updateMediaSchema = z
 
 export const listMediaQuerySchema = z.object({
   status: mediaStatusSchema.optional(),
+  // Only ASCII letters are lowercased: toLowerCase() alone would also turn the
+  // Kelvin sign into "k" and accept it as part of "book".
+  type: z
+    .string()
+    .transform((value) =>
+      value.replace(/[A-Z]/g, (letter) => letter.toLowerCase()),
+    )
+    .pipe(mediaTypeSchema)
+    .optional(),
   sort: z.enum(["rating"]).optional(),
   // Used only together with sort.
   order: z.enum(["asc", "desc"]).default("desc"),

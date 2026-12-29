@@ -23,6 +23,7 @@ A person can see only the media items of one type, such as only books.
 - Several types in one value, such as `type=book,movie`, is an unknown value: 400.
 - `type` sent twice with the same value answers 400.
 - A value with surrounding spaces, such as `type=%20movie`, is an unknown value: 400.
+- Letter case is ignored for the Latin letters `A` to `Z` only. A look-alike character, such as the Kelvin sign in `type=boo%E2%84%AA`, makes an unknown value: 400.
 - A misspelled parameter name, such as `tipe=movie`, stays ignored.
 
 ## Out of scope
