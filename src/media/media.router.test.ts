@@ -166,6 +166,114 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+
+  describe("sorted by rating", () => {
+    // Created in this order, so the last one is the newest.
+    const items = [
+      { title: "Old five", status: "completed", rating: 5 },
+      { title: "One", status: "completed", rating: 1 },
+      { title: "Unrated old", status: "completed" },
+      { title: "Planned", status: "planned" },
+      { title: "New five", status: "completed", rating: 5 },
+      { title: "In progress", status: "in_progress" },
+    ];
+    const unrated = ["In progress", "Planned", "Unrated old"];
+    const highestFirst = ["New five", "Old five", "One", ...unrated];
+    const lowestFirst = ["One", "New five", "Old five", ...unrated];
+    const newestFirst = items.map((item) => item.title).reverse();
+
+    beforeEach(async () => {
+      for (const item of items) {
+        await agent.post("/media").send({ ...item, type: "book" });
+      }
+    });
+
+    async function titles(query: string): Promise<string[]> {
+      const res = await agent.get(`/media?${query}`);
+      expect(res.status).toBe(200);
+      const body = res.body as { items: { title: string }[] };
+      return body.items.map((item) => item.title);
+    }
+
+    it("puts the highest ratings first and unrated items last", async () => {
+      expect(await titles("sort=rating&order=desc")).toEqual(highestFirst);
+    });
+
+    it("puts the lowest ratings first and unrated items last", async () => {
+      expect(await titles("sort=rating&order=asc")).toEqual(lowestFirst);
+    });
+
+    it("sorts from the highest rating without order", async () => {
+      expect(await titles("sort=rating")).toEqual(highestFirst);
+    });
+
+    it("orders equal ratings by creation date, not by the order added", async () => {
+      await prisma.mediaItem.updateMany({
+        where: { title: { in: ["Old five", "Unrated old"] } },
+        data: { createdAt: new Date("2100-01-01T00:00:00Z") },
+      });
+
+      expect(await titles("sort=rating")).toEqual([
+        "Old five",
+        "New five",
+        "One",
+        "Unrated old",
+        "In progress",
+        "Planned",
+      ]);
+    });
+
+    it("puts the item added later first when creation times match", async () => {
+      await prisma.mediaItem.updateMany({
+        data: { createdAt: new Date("2026-01-01T00:00:00Z") },
+      });
+
+      expect(await titles("sort=rating")).toEqual(highestFirst);
+    });
+
+    it("keeps the order across pages and counts unrated items", async () => {
+      const res = await agent.get("/media?sort=rating&page=2&perPage=2");
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "One" }, { title: "In progress" }],
+        totalItems: 6,
+        totalPages: 3,
+      });
+    });
+
+    it.each([
+      ["planned", ["Planned"]],
+      ["in_progress", ["In progress"]],
+      ["completed", ["One", "New five", "Old five", "Unrated old"]],
+    ])("combines with status=%s", async (status, expected) => {
+      expect(await titles(`sort=rating&order=asc&status=${status}`)).toEqual(
+        expected,
+      );
+    });
+
+    it("ignores order without sort", async () => {
+      expect(await titles("order=asc")).toEqual(newestFirst);
+    });
+
+    it("ignores an unknown parameter name", async () => {
+      expect(await titles("sorting=rating")).toEqual(newestFirst);
+    });
+
+    it.each([
+      ["sort", "sort=ratng"],
+      ["sort", "sort="],
+      ["sort", "sort=rating&sort=rating"],
+      ["order", "sort=rating&order=up"],
+      ["order", "order=up"],
+      ["order", "sort=rating&order="],
+      ["order", "sort=rating&order=asc&order=desc"],
+    ])("rejects an invalid %s in ?%s", async (field, query) => {
+      const res = await agent.get(`/media?${query}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty(`errors.${field}`);
+    });
+  });
 });
 
 describe("another user's items", () => {
