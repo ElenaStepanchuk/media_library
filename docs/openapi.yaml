@@ -156,7 +156,15 @@ paths:
       tags: [media]
       summary: List items
       description: |
-        Newest items come first. Unknown query parameters are ignored.
+        Newest items come first, unless `sort` is given. Unknown query parameters
+        are ignored.
+
+        Sorting by rating:
+
+        - Items without a rating come after all rated items, in both directions.
+        - Items with the same rating, and items without one, come newest first.
+          If they were created at the same time, the one added later comes first.
+        - A parameter with an empty or repeated value is an error.
       security:
         - session: []
       parameters:
@@ -165,6 +173,22 @@ paths:
           description: Return only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: Sort the items by rating.
+          schema:
+            type: string
+            enum: [rating]
+        - name: order
+          in: query
+          description: |
+            Direction of the sort: `desc` is highest first, `asc` is lowest
+            first. Without it the sort is `desc`. A valid value is ignored without
+            `sort`; an invalid one is still an error.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
         - name: page
           in: query
           schema:

@@ -10,14 +10,13 @@ It is a learning project. All data is fictional.
 
 - Accounts: register, log in, log out, read the current user.
 - Media items: create, list, read, change, delete.
-- List: filter by status, paginate.
+- List: filter by status, sort by rating, paginate.
 - API documentation: an OpenAPI description in `docs/openapi.yaml` and a Swagger UI page. A change to an endpoint updates the description together with the code.
 
 ## Planned
 
 Wanted but not built yet; the order is in `ROADMAP.md`. Details of behaviour are decided when a task is taken.
 
-- List: sort by rating.
 - List: filter by type.
 
 ## Business rules
@@ -54,7 +53,11 @@ Wanted but not built yet; the order is in `ROADMAP.md`. Details of behaviour are
 
 ### List
 
-- Newest items come first.
+- Newest items come first, unless the list is sorted by rating.
+- Sorting by rating goes from the highest or from the lowest, from the highest if not said.
+- Items without a rating stay in the sorted list and come after all rated items, in both directions.
+- Items with the same rating, and items without one, come newest first. If they were created at the same time, the one added later comes first.
+- An invalid, empty or repeated value of a sort parameter is an error.
 - A page has 20 items by default and at most 100.
 
 ## Constraints
