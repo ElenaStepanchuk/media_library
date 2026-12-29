@@ -5,14 +5,13 @@ REST API for a personal list of books, movies, series and games. A learning proj
 ## Docs
 
 - `PRD.md`: product and business rules. Read it before changing behaviour, an endpoint, a validation schema or the data model, and before proposing a feature.
-- `ROADMAP.md`: planned tasks in priority order. Read it when picking the next task or before proposing a feature.
+- `ROADMAP.md`: planned tasks in priority order. Read it when picking the next task or before proposing a feature. Mark a task `in progress` when you take it, and `done` in the commit with its code.
 - `specs/`: one specification per feature. Read the feature's spec before building, changing or reviewing that feature.
+- `docs/openapi.yaml`: the description of routes, status codes and response shapes. A change to an endpoint updates the description in the same change.
 
 ## Public API
 
 Routes, status codes and response shapes are frozen. Get the user's approval before changing any of them.
-
-`docs/openapi.yaml` describes them. A change to an endpoint updates the description in the same change.
 
 ## Reuse before writing new
 
