@@ -12,6 +12,8 @@ REST API for a personal list of books, movies, series and games. A learning proj
 
 Routes, status codes and response shapes are frozen. Get the user's approval before changing any of them.
 
+`docs/openapi.yaml` describes them. A change to an endpoint updates the description in the same change.
+
 ## Reuse before writing new
 
 Layering: `*.router.ts` → `validate` / `authenticate` → `*.controller.ts` → `*.service.ts` → Prisma. Controllers handle HTTP, services hold the logic and queries.

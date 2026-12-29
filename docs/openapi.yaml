@@ -1,0 +1,488 @@
+openapi: 3.1.0
+
+info:
+  title: mediateka-api
+  version: 1.0.0
+  description: |
+    A REST API to keep a personal list of books, movies, series and games.
+    Each user sees and changes only their own items.
+
+    ## Sessions
+
+    Registering or logging in sets the `session` cookie. The session lasts 7 days
+    and is not extended by use. In this page the browser keeps the cookie and
+    sends it by itself. In production the cookie is HTTPS-only, so keeping a
+    session over plain HTTP is not supported there.
+
+    Requests sent from this page are real and change the stored data.
+
+    The example `id` in an item path can be a real item, so check it before you
+    send a change or a delete.
+
+    ## Errors common to all endpoints
+
+    These are not repeated for each endpoint. Each has a `message` field.
+
+    - `400`: the body is not valid JSON. The body also has `errors.body`.
+    - `400`: the `id` in `/media/{id}` has broken percent encoding, such as
+      `%E0%A4%A`. The body also has `errors.path`. Without a session the answer
+      is `401`.
+    - `404`: the route does not exist. The message is `Route not found`. Under
+      `/media` a request without a session gets `401` instead.
+    - `413`: the request body is too large.
+    - `415`: the encoding or character set of the body is not supported.
+    - `500`: an unexpected error on the server.
+
+tags:
+  - name: auth
+    description: Accounts and sessions.
+  - name: media
+    description: The items of the current user.
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Register
+      description: |
+        Creates an account and starts a session.
+
+        The email is case-insensitive and stored in lower case. A password has at
+        least 8 characters. Only the first 72 bytes of a password are used.
+
+        A taken email answers `409`, which reveals that the account exists.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+            example:
+              email: new.user@example.com
+              password: password123
+      responses:
+        "201":
+          $ref: "#/components/responses/SessionStarted"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "409":
+          description: The email is already taken.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Log in
+      description: |
+        Starts a session. An unknown email and a wrong password get the same
+        answer.
+
+        The example is the demo user. It works only where the demo data is loaded.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+            example:
+              email: demo@example.com
+              password: password123
+      responses:
+        "200":
+          $ref: "#/components/responses/SessionStarted"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          description: The email or the password is wrong.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Log out
+      description: |
+        Ends the current session only. It succeeds without a session too.
+      security:
+        - {}
+        - session: []
+      responses:
+        "204":
+          description: The session is ended and the cookie is cleared.
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Current user
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /media:
+    get:
+      tags: [media]
+      summary: List items
+      description: |
+        Newest items come first. Unknown query parameters are ignored.
+      security:
+        - session: []
+      parameters:
+        - name: status
+          in: query
+          description: Return only items with this status.
+          schema:
+            $ref: "#/components/schemas/MediaStatus"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: perPage
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+      responses:
+        "200":
+          description: One page of items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaPage"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [media]
+      summary: Create an item
+      description: |
+        Duplicates are allowed. Surrounding spaces are removed from the title.
+
+        Completion rules:
+
+        - A rating is allowed only for a `completed` item. It is optional.
+        - The completion date is set automatically when an item is `completed`.
+          You cannot set it.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, type]
+              properties:
+                title:
+                  type: string
+                  description: |
+                    1 to 100 characters after surrounding spaces are removed.
+                    Most emoji count as 2 characters.
+                type:
+                  $ref: "#/components/schemas/MediaType"
+                status:
+                  $ref: "#/components/schemas/MediaStatus"
+                  default: planned
+                rating:
+                  $ref: "#/components/schemas/Rating"
+            example:
+              title: Dune
+              type: book
+              status: completed
+              rating: 5
+      responses:
+        "201":
+          description: The created item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /media/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        example: 1
+    get:
+      tags: [media]
+      summary: Read an item
+      description: |
+        Another user's item is reported as not found, the same as a missing one.
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+    patch:
+      tags: [media]
+      summary: Change an item
+      description: |
+        Send at least one field. The type can be changed at any time, and any
+        status can change to any other.
+
+        Completion rules:
+
+        - A rating is allowed only for a `completed` item.
+        - The completion date is set automatically when an item becomes
+          `completed`. You cannot set it.
+        - While an item stays `completed`, its date is kept, and its rating can be
+          changed but not removed.
+        - Leaving `completed` permanently erases the rating and the date.
+
+        Another user's item is reported as not found, the same as a missing one.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  description: |
+                    1 to 100 characters after surrounding spaces are removed.
+                    Most emoji count as 2 characters.
+                type:
+                  $ref: "#/components/schemas/MediaType"
+                status:
+                  $ref: "#/components/schemas/MediaStatus"
+                rating:
+                  $ref: "#/components/schemas/Rating"
+            example:
+              status: completed
+              rating: 4
+      responses:
+        "200":
+          description: The changed item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+    delete:
+      tags: [media]
+      summary: Delete an item
+      description: |
+        Removes the item for good. Another user's item is reported as not found,
+        the same as a missing one.
+      security:
+        - session: []
+      responses:
+        "204":
+          description: The item is deleted.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+
+  schemas:
+    MediaType:
+      type: string
+      enum: [book, movie, series, game]
+
+    MediaStatus:
+      type: string
+      enum: [planned, in_progress, completed]
+
+    Rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+
+    MediaItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - title
+        - type
+        - status
+        - rating
+        - completedAt
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        type:
+          $ref: "#/components/schemas/MediaType"
+        status:
+          $ref: "#/components/schemas/MediaStatus"
+        rating:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 5
+        completedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    MediaPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, perPage, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaItem"
+        page:
+          type: integer
+        perPage:
+          type: integer
+        totalItems:
+          type: integer
+        totalPages:
+          type: integer
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      additionalProperties: false
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          description: |
+            Messages by field name. `body` stands for the body as a whole.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+  responses:
+    SessionStarted:
+      description: The user. The `session` cookie is set.
+      headers:
+        Set-Cookie:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/User"
+
+    ValidationFailed:
+      description: The request is not valid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationError"
+
+    Unauthorized:
+      description: There is no valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    ItemNotFound:
+      description: There is no such item among yours.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

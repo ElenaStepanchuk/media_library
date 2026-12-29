@@ -54,6 +54,15 @@ export function errorHandler(
     return;
   }
 
+  // The router throws this for a path with broken percent encoding.
+  if (err instanceof URIError && "status" in err && err.status === 400) {
+    const message = "Invalid URL encoding";
+    res
+      .status(400)
+      .json({ message: `path: ${message}`, errors: { path: [message] } });
+    return;
+  }
+
   if (isHttpError(err)) {
     const message = err.expose ? err.message : "Internal server error";
     // A 400 from express.json(): malformed JSON or a body that is not an

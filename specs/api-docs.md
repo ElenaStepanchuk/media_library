@@ -13,19 +13,19 @@ A person who uses the API through an HTTP client can read what every endpoint ac
 - `GET /docs` shows a Swagger UI page.
 - `GET /docs/openapi.yaml` returns the OpenAPI description, the same content as `docs/openapi.yaml` in the repository.
 - Both are open without logging in, in every environment, production included.
-- The page works without internet access and loads nothing from a CDN or another external host.
+- The page works without internet access and loads nothing from a CDN or another external host. The app serves the styles and scripts of the page itself, under `/docs/assets/`, open like the page.
 
 ### Trying requests
 
 - "Try it out" is enabled for every endpoint, in every environment.
 - After a successful login or registration from the page, requests to protected endpoints succeed without copying the session token by hand. This holds over HTTPS and locally. In production the session cookie is HTTPS-only and stays so: keeping a session over plain HTTP there is not supported.
 - Requests sent from the page are real and change the stored data.
-- The page offers ready-made example values. The login example is the demo user from `README.md`, which works where the demo data is loaded.
+- The page offers ready-made example values. The login example is the demo user from `README.md`, which works where the demo data is loaded. The `status` filter of the list has no example: the page would send it and hide items.
 
 ### Content of the description
 
 - It is a valid OpenAPI document.
-- It covers all 9 existing endpoints: register, log in, log out and current user under `/auth`; create, list, read, change and delete under `/media`. `/docs` and `/docs/openapi.yaml` are not part of it.
+- It covers all 9 existing endpoints: register, log in, log out and current user under `/auth`; create, list, read, change and delete under `/media`. The documentation routes under `/docs` are not part of it.
 - Each endpoint lists its parameters, request fields with their limits, successful response, and the errors specific to it (400, 401, 404, 409 where they apply) with the shape of the body.
 - Business rules that field schemas cannot show are explained in text, for example the completion rules.
 - Errors common to all endpoints (500, request body too large, unknown route) are described once, in the introduction.
@@ -46,7 +46,7 @@ A person who uses the API through an HTTP client can read what every endpoint ac
 
 ## Edge cases
 
-- When the description file is missing or broken, `/docs` and `/docs/openapi.yaml` answer 404 Not Found.
+- When the description file is missing or broken, `/docs` and `/docs/openapi.yaml` answer 404 Not Found. Broken means it cannot be read as a description: it is empty, is not YAML, or has no `openapi` or `paths`.
 - A protected endpoint tried without a session: the page shows the 401 response.
 - Log out without a session succeeds, and the description says so.
 - Another user's item is described as not found (404), the same as a missing one.
@@ -65,7 +65,7 @@ A person who uses the API through an HTTP client can read what every endpoint ac
 ## Out of scope
 
 - Sorting by rating and filtering by type (separate ROADMAP.md tasks).
-- Any change to existing routes, statuses, response shapes or business rules. Odd behaviour found while writing the description is reported to the owner and left as it is.
+- Any change to existing routes, statuses, response shapes or business rules. Odd behaviour found while writing the description is reported to the owner and left as it is. One exception, approved by the owner: a path with broken percent encoding answers 400 instead of 500.
 - Answers to the open questions in `PRD.md`.
 - Generated client libraries and a Postman collection.
 - API versioning.

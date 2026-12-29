@@ -1,7 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
-import { app } from "../app.ts";
 import { prisma } from "../db/prisma.ts";
+import { app } from "../docs/checked-app.ts";
 
 const credentials = { email: "user@example.com", password: "password123" };
 

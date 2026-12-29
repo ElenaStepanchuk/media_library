@@ -85,6 +85,14 @@ curl.exe -b cookies.txt http://localhost:3000/auth/me
 curl.exe -b cookies.txt http://localhost:3000/media
 ```
 
+## API documentation
+
+Start the server and open `http://localhost:3000/docs`. The page describes every endpoint and can send real requests: they change the data. The description itself is at `http://localhost:3000/docs/openapi.yaml` (the file `docs/openapi.yaml`).
+
+## Dependency overrides
+
+`package.json` replaces two versions that Prisma 7.10.1 pins: `effect` 3.20.0 ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) and `mysql2` 3.24.4 ([GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9)). When you update Prisma, remove `overrides`, run `npm install` and `npm audit`, and keep the block out if the audit is clean.
+
 ## Scripts
 
 | Script                 | What it does                                                   |

@@ -11,12 +11,12 @@ It is a learning project. All data is fictional.
 - Accounts: register, log in, log out, read the current user.
 - Media items: create, list, read, change, delete.
 - List: filter by status, paginate.
+- API documentation: an OpenAPI description in `docs/openapi.yaml` and a Swagger UI page. A change to an endpoint updates the description together with the code.
 
 ## Planned
 
 Wanted but not built yet; the order is in `ROADMAP.md`. Details of behaviour are decided when a task is taken.
 
-- API documentation: an OpenAPI description in `docs/openapi.yaml` and a Swagger UI page. Once it exists, a change to an endpoint updates the description together with the code.
 - List: sort by rating.
 - List: filter by type.
 

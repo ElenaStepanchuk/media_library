@@ -1,7 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
-import { app } from "../app.ts";
 import { prisma } from "../db/prisma.ts";
+import { app } from "../docs/checked-app.ts";
 
 // An agent keeps the session cookie between requests, like a browser.
 let agent = request.agent(app);
@@ -58,6 +58,13 @@ describe("GET /media/:id", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: item.id, title: "Dune" });
+  });
+
+  it("returns 400 for an id with broken percent encoding", async () => {
+    const res = await agent.get("/media/%E0%A4%A");
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("errors.path");
   });
 
   it("returns 404 for an item that does not exist", async () => {
