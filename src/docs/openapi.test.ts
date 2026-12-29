@@ -1,5 +1,6 @@
 import { Validator } from "@seriousme/openapi-schema-validator";
 import { describe, expect, it } from "vitest";
+import { MediaType } from "../../generated/prisma/enums.ts";
 import { documentObject, operations } from "./openapi-document.ts";
 
 describe("docs/openapi.yaml", () => {
@@ -13,7 +14,7 @@ describe("docs/openapi.yaml", () => {
   });
 
   // Swagger UI puts an example into the field and sends it.
-  it("does not filter the list unless the reader asks to", () => {
+  it.each(["status", "type"])("does not send %s unless asked to", (filter) => {
     const paths = documentObject["paths"] as {
       "/media": {
         get: { parameters: { name: string; example?: unknown }[] };
@@ -21,10 +22,28 @@ describe("docs/openapi.yaml", () => {
     };
     const { parameters } = paths["/media"].get;
 
-    const status = parameters.find(({ name }) => name === "status");
+    const parameter = parameters.find(({ name }) => name === filter);
 
-    expect(status).toBeDefined();
-    expect(status).not.toHaveProperty("example");
+    expect(parameter).toBeDefined();
+    expect(parameter).not.toHaveProperty("example");
+  });
+
+  it("allows the type filter in any letter case", () => {
+    const paths = documentObject["paths"] as {
+      "/media": {
+        get: { parameters: { name: string; schema: { pattern?: string } }[] };
+      };
+    };
+    const { parameters } = paths["/media"].get;
+    const type = parameters.find(({ name }) => name === "type");
+    const pattern = new RegExp(type?.schema.pattern ?? "(?!)");
+
+    for (const value of Object.values(MediaType)) {
+      expect(value).toMatch(pattern);
+      expect(value.toUpperCase()).toMatch(pattern);
+    }
+    expect("music").not.toMatch(pattern);
+    expect("book,movie").not.toMatch(pattern);
   });
 
   it("describes exactly the existing endpoints", () => {
