@@ -74,13 +74,11 @@ A person who uses the API through an HTTP client can read what every endpoint ac
 - CORS and access to the API from other sites.
 - Publishing the documentation on external hosting.
 
-## Open questions
+## Decisions
 
-Not decided. Ask the owner before relying on an answer.
+The owner's answers to the four questions this task left open. Two of them change the API and are not implemented yet: until then the code and the description keep the current behaviour.
 
-From `PRD.md`, still open. If one is decided, the description follows the decision:
-
-- Should a password have a maximum length?
-- Is it acceptable that registration reveals whether an email has an account?
-- Should the list reject unknown query parameters?
-- Is a 7-day session without extension right?
+- Password length: a password has at most 72 bytes in UTF-8, because only those are used. Registration with a longer one answers 400. Login is not limited. Not implemented yet.
+- Taken email: registration must not reveal whether an email has an account. How registration answers instead is not designed yet and needs its own specification. Not implemented yet.
+- Unknown query parameters: the list keeps ignoring them.
+- Session length: a session lasts 7 days and is not extended by use.

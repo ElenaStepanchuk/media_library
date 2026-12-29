@@ -19,8 +19,10 @@ It is a learning project. All data is fictional.
 
 - Email is unique and case-insensitive. It is stored in lower case.
 - A password has at least 8 characters.
+- A password has at most 72 bytes in UTF-8, because only those are used. Registration with a longer one is an error. Login is not limited. Not implemented yet.
 - A failed login gives the same answer for an unknown email and a wrong password.
 - Registration with a taken email is rejected.
+- Registration must not reveal whether an email has an account. Not implemented yet: a taken email answers 409. How registration answers instead is not designed.
 - Registering or logging in starts a session that lasts 7 days and is not extended by use.
 - Logging out ends the current session only, and succeeds without a session.
 
@@ -54,6 +56,7 @@ It is a learning project. All data is fictional.
 - An invalid, empty or repeated value of a sort parameter is an error.
 - Filtering by type takes one type. The letter case of its value does not matter. An invalid, empty or repeated value is an error.
 - A page has 20 items by default and at most 100.
+- Unknown query parameters are ignored.
 
 ## Constraints
 
@@ -65,10 +68,3 @@ Asked, not decided yet:
 
 - Does the list need filtering beyond status and type, search by title, or sort orders beyond newest first and rating?
 - Are password change, account deletion or a login attempt limit needed?
-
-Not asked yet. The current behaviour is what the code does, not a confirmed rule:
-
-- Should a password have a maximum length? Only the first 72 bytes are used.
-- Is it acceptable that registration reveals whether an email has an account?
-- Should the list reject unknown query parameters? It ignores them now.
-- Is a 7-day session without extension right?
